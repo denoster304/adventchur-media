@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login | ADVENTCHUR MEDIA</title>
+  <link id="siteFavicon" rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="login-body">
+
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="adventchurmedialogo.jpeg" alt="ADVENTCHUR MEDIA Logo" class="login-logo-img" />
+      <h1>ADVENTCHUR <span>MEDIA</span></h1>
+      <p>Admin Control Portal</p>
+    </div>
+
+    <form id="adminLoginForm">
+      <div class="form-group">
+        <label for="loginUsername">Admin Username</label>
+        <input type="text" id="loginUsername" required placeholder="Enter username" autocomplete="username" />
+      </div>
+
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" required placeholder="Enter password" autocomplete="current-password" />
+      </div>
+
+      <div id="loginError" class="alert-error" style="display: none;"></div>
+
+      <button type="submit" class="btn-sky btn-full">
+        <i class="fa-solid fa-right-to-bracket"></i> Sign In to Dashboard
+      </button>
+    </form>
+
+    <div class="login-footer">
+      <a href="index.html"><i class="fa-solid fa-arrow-left"></i> Back to Main Website</a>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

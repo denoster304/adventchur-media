@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | ADVENTCHUR MEDIA</title>
+  <link id="siteFavicon" rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="dashboard-body">
+
+  <!-- Sidebar Navigation -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="sidebar-brand">
+      <img src="public/adventchurmedialogo.jpeg" alt="ADVENTCHUR MEDIA Logo" class="sidebar-logo-img" />
+      <div>
+        <h2>ADVENTCHUR</h2>
+        <span>Admin Panel</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-tab active" data-target="bookingsSection">
+        <i class="fa-solid fa-calendar-days"></i> Project Bookings
+      </button>
+      <button class="nav-tab" data-target="staffSection">
+        <i class="fa-solid fa-users-gear"></i> Manage Staff
+      </button>
+      <button class="nav-tab" data-target="partnersSection">
+        <i class="fa-solid fa-handshake"></i> Manage Partners
+      </button>
+      <button class="nav-tab" data-target="settingsSection">
+        <i class="fa-solid fa-key"></i> Admin &amp; Logo
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn-outline-sm">
+        <i class="fa-solid fa-globe"></i> View Live Site
+      </a>
+      <button id="logoutBtn" class="btn-danger-sm">
+        <i class="fa-solid fa-power-off"></i> Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        <button id="sidebarToggle" class="icon-btn"><i class="fa-solid fa-bars"></i></button>
+        <h1 id="pageTitle">Project Bookings</h1>
+      </div>
+      <div class="topbar-right">
+        <span class="admin-badge"><i class="fa-solid fa-user-shield"></i> <span id="loggedAdminName">Admin</span></span>
+      </div>
+    </header>
+
+    <!-- Summary Metrics -->
+    <section class="stats-row">
+      <div class="stat-box">
+        <span class="stat-label">Total Bookings</span>
+        <strong id="statBookingsCount">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Active Staff</span>
+        <strong id="statStaffCount">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Official Partners</span>
+        <strong id="statPartnersCount">0</strong>
+      </div>
+    </section>
+
+    <!-- 1. Project Bookings Panel -->
+    <section id="bookingsSection" class="admin-panel active">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Client Project Submissions</h2>
+          <p>Bookings submitted on the main website are logged here and forwarded to WhatsApp.</p>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Client / Org</th>
+                <th>Phone</th>
+                <th>Service</th>
+                <th>Event Date</th>
+                <th>Location</th>
+                <th>Brief</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminBookingsTable">
+              <!-- Populated by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Manage Staff Panel -->
+    <section id="staffSection" class="admin-panel">
+      <div class="split-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Add New Staff Member</h2>
+            <p>Added staff members appear live on the main website under "Meet Our Production Staff".</p>
+          </div>
+          <form id="addStaffForm">
+            <div class="form-group">
+              <label for="staffName">Full Name *</label>
+              <input type="text" id="staffName" required placeholder="e.g. David Ochieng" />
+            </div>
+            <div class="form-group">
+              <label for="staffRole">Role / Title *</label>
+              <input type="text" id="staffRole" required placeholder="e.g. Lead Sound Engineer" />
+            </div>
+            <div class="form-group">
+              <label for="staffPhoto">Staff Photo</label>
+              <input type="file" id="staffPhoto" accept="image/*" class="file-input" />
+              <div id="staffPhotoPreviewWrap" class="photo-preview-wrap" style="display: none;">
+                <img id="staffPhotoPreview" src="" alt="Staff Photo Preview" class="photo-preview-img" />
+                <button type="button" id="clearStaffPhotoBtn" class="btn-clear-photo">Remove Photo</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="staffBio">Short Specialty / Bio *</label>
+              <textarea id="staffBio" rows="3" required placeholder="e.g. 8+ years in live PA mixing and stage acoustics."></textarea>
+            </div>
+            <button type="submit" class="btn-sky btn-full">
+              <i class="fa-solid fa-user-plus"></i> Add Staff Member
+            </button>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Current Staff Roster</h2>
+            <p>Remove staff members anytime to update the public site.</p>
+          </div>
+          <div id="adminStaffList" class="manage-list">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Manage Partners Panel -->
+    <section id="partnersSection" class="admin-panel">
+      <div class="split-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Add New Partner</h2>
+            <p>Added partners appear live on the main website under "Our Partners &amp; Clients".</p>
+          </div>
+          <form id="addPartnerForm">
+            <div class="form-group">
+              <label for="partnerName">Partner / Organization Name *</label>
+              <input type="text" id="partnerName" required placeholder="e.g. Nairobi Gospel Convention" />
+            </div>
+            <div class="form-group">
+              <label for="partnerCategory">Partnership Category *</label>
+              <input type="text" id="partnerCategory" required placeholder="e.g. Audio & Livestream Partner" />
+            </div>
+            <div class="form-group">
+              <label for="partnerLogoFile">Upload Partner Logo (File)</label>
+              <input type="file" id="partnerLogoFile" accept="image/*" class="file-input" />
+            </div>
+            <div class="form-group">
+              <label for="partnerLogoUrl">Or Paste Partner Logo URL</label>
+              <input type="url" id="partnerLogoUrl" placeholder="https://example.com/partner-logo.png" />
+            </div>
+            <div id="partnerLogoPreviewWrap" class="photo-preview-wrap" style="display: none;">
+              <img id="partnerLogoPreview" src="" alt="Partner Logo Preview" class="partner-logo-preview-img" />
+              <button type="button" id="clearPartnerLogoBtn" class="btn-clear-photo">Clear Logo</button>
+            </div>
+            <div class="form-group">
+              <label for="partnerDesc">Collaboration Summary *</label>
+              <textarea id="partnerDesc" rows="3" required placeholder="e.g. Official sound, stage lighting, and broadcast partner."></textarea>
+            </div>
+            <button type="submit" class="btn-sky btn-full">
+              <i class="fa-solid fa-plus"></i> Add Partner
+            </button>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Current Partners</h2>
+            <p>Manage or remove existing partners.</p>
+          </div>
+          <div id="adminPartnersList" class="manage-list">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Admin Credentials & Brand Logo Panel -->
+    <section id="settingsSection" class="admin-panel">
+      <div class="split-grid">
+        <!-- Brand Logo Manager (Upload File or URL) -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Brand Logo (Upload File or URL)</h2>
+            <p>Upload a logo image from your files or paste a direct image URL to update logos across the site.</p>
+          </div>
+          <form id="brandLogoForm">
+            <div class="form-group">
+              <label for="brandLogoFile">Upload Logo from Files</label>
+              <input type="file" id="brandLogoFile" accept="image/*" class="file-input" />
+            </div>
+            <div class="form-group">
+              <label for="brandLogoUrl">Or Paste Logo Image URL</label>
+              <input type="url" id="brandLogoUrl" placeholder="https://example.com/adventchur-logo.png" />
+            </div>
+
+            <div class="photo-preview-wrap" id="brandLogoPreviewWrap">
+              <img id="brandLogoPreview" src="logo.png" alt="Brand Logo Preview" class="brand-logo-preview-img" />
+              <div class="logo-preview-actions">
+                <span>Active Logo Preview</span>
+                <button type="button" id="resetBrandLogoBtn" class="btn-clear-photo">Reset to Default</button>
+              </div>
+            </div>
+
+            <div id="logoMessage" class="alert-success" style="display: none;"></div>
+            <button type="submit" class="btn-sky btn-full" style="margin-top: 14px;">
+              <i class="fa-solid fa-image"></i> Save Brand Logo
+            </button>
+          </form>
+        </div>
+
+        <!-- Update Admin Credentials -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Update Admin Credentials</h2>
+            <p>Change your login username and password for the ADVENTCHUR MEDIA admin portal.</p>
+          </div>
+          <form id="updateCredentialsForm">
+            <div class="form-group">
+              <label for="newAdminUsername">New Username *</label>
+              <input type="text" id="newAdminUsername" required />
+            </div>
+            <div class="form-group">
+              <label for="newAdminPassword">New Password *</label>
+              <input type="password" id="newAdminPassword" required placeholder="Enter new password" />
+            </div>
+            <div class="form-group">
+              <label for="confirmAdminPassword">Confirm New Password *</label>
+              <input type="password" id="confirmAdminPassword" required placeholder="Re-enter new password" />
+            </div>
+            <div id="credMessage" class="alert-success" style="display: none;"></div>
+            <button type="submit" class="btn-sky btn-full">
+              <i class="fa-solid fa-floppy-disk"></i> Save New Credentials
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
