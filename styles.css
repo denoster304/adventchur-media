@@ -833,3 +833,174 @@ ul {
     font-size: 1.7rem;
   }
 }
+/* Matches the "Meet Our Production Staff" section rhythm & spacing */
+#portfolioSection,
+.portfolio-section {
+  padding-top: 2rem;
+  padding-bottom: 2.5rem;
+}
+
+#portfolioGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+  margin-top: 1.75rem;
+}
+
+.portfolio-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(17, 24, 39, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 1.35rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.portfolio-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Optional clean image banner at top of card */
+.portfolio-card img,
+.portfolio-image {
+  width: 100%;
+  height: 175px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+/* Matches the blue role label ("CEO", "MANAGER", "SEC") */
+.portfolio-category,
+.portfolio-badge {
+  color: #38bdf8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+#portfolio .section-header > p:first-child,
+#portfolio .section-header > span:first-child,
+#portfolio .section-header > div:first-child,
+#portfolio .section-header [class*="eyebrow"],
+#portfolio .section-header [class*="label"],
+#portfolio .section-header [class*="kicker"],
+.portfolio-section .section-header > p:first-child,
+.portfolio-section .section-header > span:first-child,
+.portfolio-section .section-header > div:first-child,
+.portfolio-section .section-header [class*="eyebrow"],
+.portfolio-section .section-header [class*="label"],
+.portfolio-section .section-header [class*="kicker"] {
+  color: #38bdf8;
+}
+/* Matches the bold white name/title */
+.portfolio-card h3,
+.portfolio-title {
+  color: #f8fafc;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 0.4rem;
+}
+
+/* Matches the muted sub-label ("8 years", "10 years") */
+.portfolio-location {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  margin-bottom: 0.65rem;
+}
+
+/* Clean summary text with consistent line clamping */
+.portfolio-card p,
+.portfolio-summary {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hero-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.hero-logo-img {
+  height: 76px;
+  width: auto;
+  max-width: 260px;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .hero-logo-img {
+    height: 60px;
+    max-width: 210px;
+  }
+}
+.booking-status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.booking-status-badge.is-pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.booking-status-badge.is-confirmed {
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.booking-action-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.booking-toggle-btn {
+  padding: 0.38rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.booking-toggle-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+}
+
+.booking-toggle-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

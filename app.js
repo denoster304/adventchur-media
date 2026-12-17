@@ -6,12 +6,16 @@ import {
   getFirestore,
   collection,
   doc,
+  addDoc,
   setDoc,
+  updateDoc,
   deleteDoc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
-  orderBy
+  orderBy,
+  where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Paste your Firebase Web App config here to sync across mobile and desktop devices
@@ -30,6 +34,7 @@ let db = null;
 if (isFirebaseConfigured) {
   const app = initializeApp(FIREBASE_CONFIG);
   db = getFirestore(app);
+  window.db = db;
 }
 
 const STORAGE_KEYS = {
@@ -359,6 +364,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         createdAt: new Date().toISOString()
       };
 
+      const alreadyBooked = await isEventDateBooked(eventDate);
+  if (alreadyBooked) {
+    alert("This date is already booked. Please choose another date and try again.");
+    return;
+  }
+
       const bookings = getLocalBookings();
       bookings.unshift(newBooking);
       setLocalBookings(bookings);
@@ -391,24 +402,126 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   /* 2. ADMIN LOGIN (login.html) */
   const adminLoginForm = document.getElementById('adminLoginForm');
-  if (adminLoginForm) {
-    adminLoginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const enteredUser = document.getElementById('loginUsername').value.trim();
-      const enteredPass = document.getElementById('loginPassword').value;
-      const errorBox = document.getElementById('loginError');
+if (adminLoginForm) {
+  adminLoginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const entereduser = document.getElementById('loginUsername').value.trim();
+    const enteredpass = document.getElementById('loginPassword').value;
+    const errorBox = document.getElementById('loginError');
 
-      const creds = await fetchCredentials();
+    const creds = await fetchCredentials();
+    const savedResetPassword = localStorage.getItem('adventchur_admin_password');
+    const activePassword = savedResetPassword || creds.password;
 
-      if (enteredUser === creds.username && enteredPass === creds.password) {
-        sessionStorage.setItem(STORAGE_KEYS.SESSION, 'authenticated');
-        window.location.href = 'admin.html';
-      } else {
-        errorBox.textContent = 'Invalid username or password. Please try again.';
-        errorBox.style.display = 'block';
-      }
+    if (entereduser === creds.username && enteredpass === activePassword) {
+      sessionStorage.setItem(STORAGE_KEYS.SESSION, 'authenticated');
+      window.location.href = 'admin.html';
+    } else {
+      errorBox.textContent = 'Invalid username or password. Please try again.';
+      errorBox.style.display = 'block';
+    }
+  });
+}
+
+document.getElementById("toggleLoginPasswordBtn")?.addEventListener("click", () => {
+  const passInput = document.getElementById("loginPassword");
+  const toggleBtn = document.getElementById("toggleLoginPasswordBtn");
+  if (!passInput || !toggleBtn) return;
+
+  const showing = passInput.type === "text";
+  passInput.type = showing ? "password" : "text";
+  toggleBtn.textContent = showing ? "Show" : "Hide";
+  toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+});
+
+const RESET_EMAIL = "hilltechmediagroup@gmail.com";
+const RESET_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyp0SH14Y1SXfVmElrEN0gcvRmbf1tP5sEk2_VCTALUpRUFY0HHH5FG_ctjIX-lRbNO/exec";
+let activeResetCode = null;
+let codeExpiresAt = 0;
+
+document.getElementById("forgotPasswordBtn")?.addEventListener("click", () => {
+  const panel = document.getElementById("resetPasswordPanel");
+  if (!panel) return;
+  panel.style.display = panel.style.display === "block" ? "none" : "block";
+});
+
+document.getElementById("sendResetCodeBtn")?.addEventListener("click", async () => {
+  const statusEl = document.getElementById("resetStatusMsg");
+  const sendBtn = document.getElementById("sendResetCodeBtn");
+
+  activeResetCode = String(Math.floor(100000 + Math.random() * 900000));
+  codeExpiresAt = Date.now() + 10 * 60 * 1000;
+
+  try {
+    if (sendBtn) sendBtn.disabled = true;
+    if (statusEl) {
+      statusEl.style.color = "#38bdf8";
+      statusEl.textContent = "Sending reset code to hilltechmediagroup@gmail.com...";
+    }
+
+    await fetch(RESET_APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        to: RESET_EMAIL,
+        code: activeResetCode
+      })
     });
+
+    const stepEl = document.getElementById("verifyResetStep");
+    if (stepEl) stepEl.style.display = "block";
+    if (statusEl) {
+      statusEl.textContent = "Reset code sent to hilltechmediagroup@gmail.com. Check your Inbox or Spam.";
+    }
+    if (sendBtn) sendBtn.textContent = "Resend Reset Code to hilltechmediagroup@gmail.com";
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.color = "#f87171";
+      statusEl.textContent = "Failed to send reset email. Check your Apps Script URL.";
+    }
+  } finally {
+    if (sendBtn) sendBtn.disabled = false;
   }
+});
+
+document.getElementById("confirmNewPasswordBtn")?.addEventListener("click", () => {
+  const enteredCode = document.getElementById("resetCodeInput")?.value.trim();
+  const newPassword = document.getElementById("newAdminPasswordInput")?.value || "";
+  const statusEl = document.getElementById("resetStatusMsg");
+
+  if (!activeResetCode || Date.now() > codeExpiresAt) {
+    if (statusEl) {
+      statusEl.style.color = "#f87171";
+      statusEl.textContent = "Code expired. Click 'Send Reset Code to Gmail' again.";
+    }
+    return;
+  }
+  if (enteredCode !== activeResetCode) {
+    if (statusEl) {
+      statusEl.style.color = "#f87171";
+      statusEl.textContent = "Invalid 6-digit code. Check hilltechmediagroup@gmail.com.";
+    }
+    return;
+  }
+  if (newPassword.length < 6) {
+    if (statusEl) {
+      statusEl.style.color = "#f87171";
+      statusEl.textContent = "Password must be at least 6 characters.";
+    }
+    return;
+  }
+
+  localStorage.setItem("adventchur_admin_password", newPassword);
+  activeResetCode = null;
+
+  if (statusEl) {
+    statusEl.style.color = "#4ade80";
+    statusEl.textContent = "Password updated! Sign in above with your new password.";
+  }
+  const stepEl = document.getElementById("verifyResetStep");
+  if (stepEl) stepEl.style.display = "none";
+});
 
   /* 3. ADMIN DASHBOARD (admin.html) */
   const adminSidebar = document.getElementById('adminSidebar');
@@ -634,32 +747,63 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('statBookingsCount').textContent = currentBookings.length;
       document.getElementById('statStaffCount').textContent = currentStaff.length;
       document.getElementById('statPartnersCount').textContent = currentPartners.length;
+const confirmedCount = currentBookings.filter(
+  (b) => normalizeBookingStatus(b) === "confirmed"
+).length;
+const pendingCount = currentBookings.length - confirmedCount;
 
+const statConfirmedEl = document.getElementById("statConfirmedBookingsCount");
+const statPendingEl = document.getElementById("statPendingBookingsCount");
+
+if (statConfirmedEl) statConfirmedEl.textContent = String(confirmedCount);
+if (statPendingEl) statPendingEl.textContent = String(pendingCount);
       const bookingsTable = document.getElementById('adminBookingsTable');
       if (currentBookings.length === 0) {
         bookingsTable.innerHTML =
           '<tr><td colspan="7" style="text-align:center;color:#9ca3af;">No project bookings submitted yet.</td></tr>';
       } else {
-        bookingsTable.innerHTML = currentBookings
-          .map(
-            (b) => `
-            <tr>
-              <td><strong>${escapeHtml(b.clientName)}</strong></td>
-              <td>${escapeHtml(b.clientPhone)}</td>
-              <td>${escapeHtml(b.service)}</td>
-              <td>${escapeHtml(b.eventDate)}</td>
-              <td>${escapeHtml(b.eventLocation)}</td>
-              <td>${escapeHtml(b.projectDetails)}</td>
-              <td>
-                <button class="btn-remove" onclick="deleteBooking('${b.id}')">
-                  <i class="fa-solid fa-trash"></i> Delete
-                </button>
-              </td>
-            </tr>
-          `
-          )
-          .join('');
-      }
+    const badgeBaseStyle =
+      "display:inline-flex;align-items:center;justify-content:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;";
+    const pendingStyle =
+      `${badgeBaseStyle}background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);`;
+    const confirmedStyle =
+      `${badgeBaseStyle}background:rgba(34,197,94,0.16);color:#4ade80;border:1px solid rgba(34,197,94,0.4);`;
+    const toggleBtnStyle =
+      "display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border-radius:6px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.45);";
+
+    bookingsTable.innerHTML = currentBookings
+      .map((b) => {
+        const isConfirmed = normalizeBookingStatus(b) === "confirmed";
+        const nextStatus = isConfirmed ? "pending" : "confirmed";
+
+        return `
+      <tr>
+        <td><strong>${escapeHtml(b.clientName)}</strong></td>
+        <td>${escapeHtml(b.clientPhone)}</td>
+        <td>${escapeHtml(b.service)}</td>
+        <td>${escapeHtml(b.eventDate)}</td>
+        <td>${escapeHtml(b.eventLocation)}</td>
+        <td>${escapeHtml(b.projectDetails)}</td>
+        <td style="white-space:nowrap;">
+          <span class="booking-status-badge ${isConfirmed ? "is-confirmed" : "is-pending"}" style="${isConfirmed ? confirmedStyle : pendingStyle}">
+            ${isConfirmed ? "Confirmed" : "Pending"}
+          </span>
+        </td>
+        <td style="white-space:nowrap;">
+          <div class="booking-action-group" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:nowrap;">
+            <button type="button" class="booking-toggle-btn" style="${toggleBtnStyle}" onclick="handleToggleBookingStatus('${escapeHtml(b.id)}', '${nextStatus}')">
+              ${isConfirmed ? "Mark Pending" : "Confirm"}
+            </button>
+            <button class="btn-remove" style="display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;white-space:nowrap;" onclick="deleteBooking('${escapeHtml(b.id)}')">
+              <i class="fa-solid fa-trash"></i> Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+      })
+      .join("");
+  }
 
       const staffListEl = document.getElementById('adminStaffList');
       if (currentStaff.length === 0) {
@@ -847,6 +991,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
+window.handleToggleBookingStatus = async function (id, nextStatus) {
+  if (!id || !nextStatus) return;
+
+  try {
+    await setBookingStatus(id, nextStatus);
+
+    if (typeof currentBookings !== "undefined" && Array.isArray(currentBookings)) {
+      const target = currentBookings.find((item) => String(item.id) === String(id));
+      if (target) {
+        target.status = nextStatus;
+      }
+      if (typeof setLocalBookings === "function") {
+        setLocalBookings(currentBookings);
+      }
+    }
+
+    if (typeof renderAdminViews === "function") {
+      renderAdminViews();
+    }
+  } catch (err) {
+    console.error("Failed to update booking status:", err);
+    alert("Could not update booking status. Check database permissions.");
+  }
+};
+
 function escapeHtml(str) {
   if (!str) return '';
   return String(str)
@@ -855,3 +1024,565 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+function escapePortfolioHtml(value = "") {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function getSafePortfolioImageUrl(url = "") {
+  const trimmed = String(url || "").trim();
+  if (!trimmed) return "";
+
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(trimmed)) {
+    return escapePortfolioHtml(trimmed);
+  }
+
+  return "";
+}
+
+function getPortfolioStore() {
+  if (typeof db !== "undefined" && db) {
+    return { type: "modular-firestore", ref: collection(db, "portfolio") };
+  }
+  if (window.db && typeof window.db.collection === "function") {
+    return { type: "compat-firestore", ref: window.db.collection("portfolio") };
+  }
+  if (window.rtdb && typeof window.rtdb.ref === "function") {
+    return { type: "rtdb", ref: window.rtdb.ref("portfolio") };
+  }
+  return null;
+}
+
+async function waitForPortfolioStore(timeoutMs = 3000) {
+  const existing = getPortfolioStore();
+  if (existing) return existing;
+
+  const start = Date.now();
+  return new Promise((resolve) => {
+    const timer = setInterval(() => {
+      const store = getPortfolioStore();
+      if (store) {
+        clearInterval(timer);
+        resolve(store);
+      } else if (Date.now() - start >= timeoutMs) {
+        clearInterval(timer);
+        resolve(null);
+      }
+    }, 100);
+  });
+}
+
+async function fetchPortfolioItems() {
+  const store = await waitForPortfolioStore();
+  if (!store) {
+    throw new Error("Firestore database instance is not initialized.");
+  }
+
+  if (store.type === "modular-firestore") {
+    const q = query(store.ref, orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  if (store.type === "compat-firestore") {
+    const snap = await store.ref.orderBy("createdAt", "desc").get();
+    return snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+  }
+
+  const snap = await store.ref.once("value");
+  const val = snap.val() || {};
+  return Object.entries(val)
+    .map(([id, item]) => ({ id, ...item }))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+async function addPortfolioItem(payload) {
+  const store = await waitForPortfolioStore();
+  if (!store) {
+    throw new Error("Firestore database instance is not initialized.");
+  }
+
+  if (store.type === "compat-firestore") {
+    await store.ref.add(payload);
+    return;
+  }
+
+  if (store.type === "rtdb") {
+    await store.ref.push(payload);
+    return;
+  }
+
+  if (store.type === "modular-firestore") {
+    await addDoc(store.ref, payload);
+    return;
+  }
+}
+
+async function removePortfolioItem(id) {
+  const store = await waitForPortfolioStore();
+  if (!store) {
+    throw new Error("Firestore database instance is not initialized.");
+  }
+
+  if (store.type === "modular-firestore") {
+    await deleteDoc(doc(db, "portfolio", id));
+    return;
+  }
+
+  if (store.type === "compat-firestore") {
+    await store.ref.doc(id).delete();
+    return;
+  }
+
+  await store.ref.child(id).remove();
+}
+
+async function isEventDateBooked(selectedDate) {
+  const targetDate = String(selectedDate || "").trim();
+  if (!targetDate) return false;
+
+  const store = await waitForPortfolioStore();
+  if (!store) {
+    if (
+      typeof isFirebaseConfigured === "function" &&
+      isFirebaseConfigured() &&
+      typeof db !== "undefined"
+    ) {
+      const q = query(
+        collection(db, "adventchur_bookings"),
+        where("eventDate", "==", targetDate)
+      );
+      const snap = await getDocs(q);
+      return !snap.empty;
+    }
+    return false;
+  }
+
+  if (store.type === "modular-firestore") {
+    const q = query(
+      collection(db, "adventchur_bookings"),
+      where("eventDate", "==", targetDate)
+    );
+    const snap = await getDocs(q);
+    return !snap.empty;
+  }
+
+  if (store.type === "compat-firestore") {
+    const snap = await store.ref.firestore
+      .collection("adventchur_bookings")
+      .where("eventDate", "==", targetDate)
+      .limit(1)
+      .get();
+    return !snap.empty;
+  }
+
+  if (store.type === "rtdb") {
+    const snap = await store.ref.root
+      .child("adventchur_bookings")
+      .orderByChild("eventDate")
+      .equalTo(targetDate)
+      .limitToFirst(1)
+      .once("value");
+    return snap.exists();
+  }
+
+  return false;
+}
+
+function normalizeBookingStatus(booking) {
+  return booking && booking.status === "confirmed" ? "confirmed" : "pending";
+}
+
+async function sendAutoSmsViaPhone(booking) {
+  if (!booking) return;
+
+  const DEVICE_ID = "6b1a4a824283e706f70b9fd8";
+  const API_KEY = "txb_5WGEjzI6SPP40OCQN0Cc9EtAJuhpuMqr";
+
+  const rawPhone =
+    booking.clientPhone || booking.phone || booking.contact || "";
+  const digits = String(rawPhone).replace(/\D/g, "");
+  if (!digits) {
+    console.warn("No clientPhone found for booking:", booking);
+    return;
+  }
+
+  const formattedPhone =
+    digits.startsWith("0") && digits.length === 10
+      ? "+254" + digits.slice(1)
+      : digits.startsWith("254")
+      ? "+" + digits
+      : "+" + digits;
+
+  const clientName = booking.clientName || booking.name || "Client";
+  const service = booking.service || "Event Production";
+  const eventDate = booking.eventDate || booking.date || "Scheduled Date";
+
+  const message = `ADVENTCHUR MEDIA: Hi ${clientName}, your booking for ${service} on ${eventDate} is CONFIRMED.`;
+
+  try {
+    const response = await fetch(
+      `https://api.textbee.dev/api/v1/gateway/devices/${DEVICE_ID}/send-sms`,
+      {
+        method: "POST",
+        headers: {
+          "x-api-key": API_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          recipients: [formattedPhone],
+          message,
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      console.error("TextBee SMS failed:", await response.text());
+    } else {
+      console.log("Confirmation SMS sent via Safaricom SIM to", formattedPhone);
+    }
+  } catch (err) {
+    console.error("Error reaching TextBee API:", err);
+  }
+}
+
+async function setBookingStatus(id, nextStatus) {
+  const statusValue = nextStatus === "confirmed" ? "confirmed" : "pending";
+  const list =
+    typeof currentBookings !== "undefined" && Array.isArray(currentBookings)
+      ? currentBookings
+      : Array.isArray(globalThis.currentBookings)
+      ? globalThis.currentBookings
+      : [];
+  let bookingToConfirm =
+    list.find((item) => String(item.id) === String(id)) || null;
+
+  const store = await waitForPortfolioStore();
+  if (!store) {
+    throw new Error("Database instance is not initialized.");
+  }
+
+  if (!bookingToConfirm) {
+    if (store.type === "modular-firestore") {
+      const snap = await getDoc(doc(db, "adventchur_bookings", id));
+      if (snap.exists()) bookingToConfirm = { id: snap.id, ...snap.data() };
+    } else if (store.type === "compat-firestore") {
+      const snap = await store.ref.firestore
+        .collection("adventchur_bookings")
+        .doc(id)
+        .get();
+      if (snap.exists) bookingToConfirm = { id: snap.id, ...snap.data() };
+    } else if (store.type === "rtdb") {
+      const snap = await store.ref.root
+        .child(`adventchur_bookings/${id}`)
+        .once("value");
+      if (snap.exists()) bookingToConfirm = { id, ...snap.val() };
+    }
+  }
+
+  if (store.type === "modular-firestore") {
+    await setDoc(
+      doc(db, "adventchur_bookings", id),
+      { status: statusValue },
+      { merge: true }
+    );
+ } else if (store.type === "compat-firestore") {
+    await store.ref.firestore
+      .collection("adventchur_bookings")
+      .doc(id)
+      .set({ status: statusValue }, { merge: true });
+  } else if (store.type === "rtdb") {
+    await store.ref.root.child(`adventchur_bookings/${id}`).update({ status: statusValue });
+  }
+
+  if (statusValue === "confirmed") {
+    await sendAutoSmsViaPhone(bookingToConfirm);
+  }
+}
+
+async function renderPublicPortfolio() {
+  const grid = document.getElementById("portfolioGrid");
+  if (!grid) return;
+
+  try {
+    const items = await fetchPortfolioItems();
+    if (!items.length) {
+      grid.innerHTML = `<p class="portfolio-status">No portfolio items published yet.</p>`;
+      return;
+    }
+
+    grid.innerHTML = items
+      .map((item) => {
+        const title = escapePortfolioHtml(item.title || "Untitled Production");
+        const category = escapePortfolioHtml(item.category || "Production");
+        const location = escapePortfolioHtml(item.location || "");
+        const description = escapePortfolioHtml(item.description || "");
+        const safeImage = getSafePortfolioImageUrl(item.imageUrl);
+
+        return `
+          <article class="portfolio-card">
+            ${
+              safeImage
+                ? `<div class="portfolio-media"><img src="${safeImage}" alt="${title}" loading="lazy" /></div>`
+                : ""
+            }
+            <div class="portfolio-content">
+              <div class="portfolio-meta">
+                <span class="portfolio-category">${category}</span>
+                ${
+                  location
+                    ? `<span class="portfolio-location"><i class="fa-solid fa-location-dot"></i> ${location}</span>`
+                    : ""
+                }
+              </div>
+              <h3>${title}</h3>
+              <p>${description}</p>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  } catch (err) {
+    console.error("Failed to load public portfolio:", err);
+    grid.innerHTML = `<p class="portfolio-status">Unable to load portfolio items right now.</p>`;
+  }
+}
+
+async function loadAdminPortfolio() {
+  const listEl = document.getElementById("adminPortfolioList");
+  const countEl = document.getElementById("portfolioCount");
+  if (!listEl && !countEl) return;
+
+  try {
+    const items = await fetchPortfolioItems();
+    if (countEl) {
+      countEl.textContent = String(items.length);
+    }
+
+    if (!listEl) return;
+
+    if (!items.length) {
+      listEl.innerHTML = `<p class="admin-empty-text">No portfolio items yet. Add one on the left to publish it on the main site.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = items
+      .map((item) => {
+        const id = escapePortfolioHtml(item.id);
+        const title = escapePortfolioHtml(item.title || "Untitled Production");
+        const category = escapePortfolioHtml(item.category || "Production");
+        const location = escapePortfolioHtml(item.location || "");
+        const description = escapePortfolioHtml(item.description || "");
+
+        return `
+          <div class="admin-portfolio-item">
+            <div class="admin-portfolio-info">
+              <strong>${title}</strong>
+              <div class="admin-portfolio-meta">
+                <span>${category}</span>
+                ${location ? `<span>• ${location}</span>` : ""}
+              </div>
+              <p>${description}</p>
+            </div>
+            <button type="button" class="btn-delete" data-delete-portfolio-id="${id}">
+              <i class="fa-solid fa-trash"></i> Remove
+            </button>
+          </div>
+        `;
+      })
+      .join("");
+  } catch (err) {
+    console.error("Error loading admin portfolio:", err);
+    if (countEl) countEl.textContent = "0";
+    if (listEl) {
+      listEl.innerHTML = `<p class="admin-empty-text">Could not load portfolio items. Check Firebase configuration.</p>`;
+    }
+  }
+}
+
+let loadedPortfolioImageData = "";
+
+function setPortfolioImagePreview(src = "") {
+  const wrap = document.getElementById("portfolioImagePreviewWrap");
+  const img = document.getElementById("portfolioImagePreview");
+  if (!wrap || !img) return;
+
+  const safeSrc = getSafePortfolioImageUrl(src);
+  if (!safeSrc) {
+    img.removeAttribute("src");
+    wrap.style.display = "none";
+    return;
+  }
+
+  img.src = safeSrc;
+  wrap.style.display = "block";
+}
+
+async function compressPortfolioFileSafely(file) {
+  const attempts = [
+    [900, 0.78],
+    [720, 0.65],
+    [560, 0.55],
+    [420, 0.45]
+  ];
+
+  let compressed = "";
+  for (const [maxW, q] of attempts) {
+    compressed = await compressImageFile(file, maxW, q);
+    if (compressed.length <= 750000) {
+      return compressed;
+    }
+  }
+
+  throw new Error("Selected image is still too large after compression. Choose a smaller photo or use an Image URL.");
+}
+
+function initPortfolioImagePicker() {
+  const urlInput = document.getElementById("portfolioImage");
+  const fileInput = document.getElementById("portfolioImageFile");
+  const statusEl = document.getElementById("portfolioImageStatus");
+
+  if (fileInput) {
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        loadedPortfolioImageData = "";
+        const fallbackUrl = urlInput ? urlInput.value.trim() : "";
+        setPortfolioImagePreview(fallbackUrl);
+        if (statusEl) {
+          statusEl.textContent = fallbackUrl
+            ? "Using image URL."
+            : "Supports image files (auto-compressed) or direct image URLs.";
+        }
+        return;
+      }
+
+      const submitBtn = document.querySelector('#portfolioForm button[type="submit"]');
+      try {
+        if (submitBtn) submitBtn.disabled = true;
+        if (statusEl) statusEl.textContent = `Compressing ${file.name}...`;
+        loadedPortfolioImageData = await compressPortfolioFileSafely(file);
+        if (urlInput) urlInput.value = "";
+        setPortfolioImagePreview(loadedPortfolioImageData);
+        if (statusEl) statusEl.textContent = `Selected file: ${file.name}`;
+      } catch (err) {
+        console.error("Portfolio image compression failed:", err);
+        loadedPortfolioImageData = "";
+        setPortfolioImagePreview("");
+        if (statusEl) {
+          statusEl.textContent = err?.message || "Could not compress image file. Try another photo or paste a URL.";
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  if (urlInput) {
+    urlInput.addEventListener("input", () => {
+      const val = urlInput.value.trim();
+      if (val) {
+        loadedPortfolioImageData = "";
+        if (fileInput) fileInput.value = "";
+      }
+      setPortfolioImagePreview(val || loadedPortfolioImageData);
+      if (statusEl) {
+        statusEl.textContent = val
+          ? "Using image URL."
+          : "Supports image files (auto-compressed) or direct image URLs.";
+      }
+    });
+  }
+}
+
+function initPortfolioManager() {
+  const form = document.getElementById("portfolioForm");
+  const listEl = document.getElementById("adminPortfolioList");
+  if (!form && !listEl) return;
+
+  initPortfolioImagePicker();
+
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById("portfolioTitle")?.value.trim() || "";
+      const category = document.getElementById("portfolioCategory")?.value.trim() || "";
+      const location = document.getElementById("portfolioLocation")?.value.trim() || "";
+      const urlInput = document.getElementById("portfolioImage");
+      const fileInput = document.getElementById("portfolioImageFile");
+      const statusEl = document.getElementById("portfolioImageStatus");
+      const typedUrl = urlInput?.value.trim() || "";
+      const imageUrl = loadedPortfolioImageData || typedUrl;
+      if ((fileInput?.files?.length || typedUrl) && !imageUrl) {
+        alert("Please wait for the image to finish compressing or enter a valid https:// image URL.");
+        return;
+      }
+      const description = document.getElementById("portfolioDesc")?.value.trim() || "";
+
+      if (!title || !category || !description) return;
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        await addPortfolioItem({
+          title,
+          category,
+          location,
+          imageUrl,
+          description,
+          createdAt: Date.now()
+        });
+        form.reset();
+        loadedPortfolioImageData = "";
+        if (fileInput) fileInput.value = "";
+        setPortfolioImagePreview("");
+        if (statusEl) {
+          statusEl.textContent = "Supports image files (auto-compressed) or direct image URLs.";
+        }
+        await loadAdminPortfolio();
+      } catch (err) {
+        console.error("Failed to add portfolio item:", err);
+        alert("Failed to add portfolio item. Check Firebase database setup and permissions.");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  if (listEl) {
+    listEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-delete-portfolio-id]");
+      if (!btn) return;
+
+      const id = btn.dataset.deletePortfolioId;
+      if (!id) return;
+
+      btn.disabled = true;
+      try {
+        await removePortfolioItem(id);
+        await loadAdminPortfolio();
+      } catch (err) {
+        console.error("Failed to remove portfolio item:", err);
+        alert("Failed to remove portfolio item. Please try again.");
+        btn.disabled = false;
+      }
+    });
+  }
+
+  loadAdminPortfolio();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderPublicPortfolio();
+  initPortfolioManager();
+});
